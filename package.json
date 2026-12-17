@@ -6,12 +6,15 @@
   "type": "module",
   "bin": {
     "fhir-public-health-mcp": "./bin/mcp-stdio.mjs",
-    "fhir-public-health-mcp-http": "./bin/mcp-http.mjs"
+    "fhir-public-health-mcp-http": "./bin/mcp-http.mjs",
+    "fhir-dqm-audit": "./bin/dqm-audit.mjs"
   },
   "scripts": {
     "start": "node bin/mcp-stdio.mjs",
     "start:http": "node bin/mcp-http.mjs",
     "demo": "node scripts/run-60s-demo.mjs",
+    "dqm:file": "node bin/dqm-audit.mjs",
+    "dqm:sample": "node bin/dqm-audit.mjs --input examples/sample-fhir-bundle.json --ref-now 2026-12-17T18:00:00Z",
     "eval:verify": "node evals/run-claude-evals.mjs --verify-harness",
     "eval:claude": "node evals/run-claude-evals.mjs --model sonnet",
     "test": "node --test test/*.test.js"

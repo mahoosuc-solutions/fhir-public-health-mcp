@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run deterministic unit, governance, DHIS2 & MCP transport tests
+        run: npm test
+      - name: Verify Claude CLI eval harness & 3 Public Health Skills
+        run: npm run eval:verify
+      - name: Run 60-second stdio MCP demo
+        run: npm run demo
+      - name: Audit sample local FHIR R4 Bundle JSON via CLI
+        run: npm run dqm:sample

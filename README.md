@@ -2,6 +2,7 @@
 
 **Zero-dependency, Apache-2.0 Model Context Protocol (MCP) server for Global & Public Health interoperability, data quality, and fail-closed governance.**
 
+[![CI](https://github.com/mahoosuc-solutions/fhir-public-health-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/mahoosuc-solutions/fhir-public-health-mcp/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Runtime: Node 20+ Zero Deps](https://img.shields.io/badge/Runtime-Node%2020%2B%20(Zero%20Deps)-3AC9FF)](#60-second-quick-start)
 [![Data: 100% Synthetic Zero PHI](https://img.shields.io/badge/Fixtures-100%25%20Synthetic%20(Zero%20PHI)-green)](#truth--licensing-boundaries)
@@ -34,10 +35,15 @@ npm run demo
 # 2. Run the deterministic unit, security, DHIS2, k>=11, and MCP transport test suite
 npm test
 
-# 3. Verify the Claude CLI behavioral eval harness offline (zero API cost)
+# 3. Audit any local FHIR R4 Bundle JSON file offline (zero network calls)
+npm run dqm:sample
+# Or point at your own synthetic FHIR R4 Bundle:
+# node bin/dqm-audit.mjs --input path/to/your-fhir-bundle.json
+
+# 4. Verify the Claude CLI behavioral eval harness offline (zero API cost)
 npm run eval:verify
 
-# 4. Run live Claude CLI comparison (Raw Claude vs. Governed MCP + Skills — requires `claude auth login` or ANTHROPIC_API_KEY)
+# 5. Run live Claude CLI comparison (Raw Inline JSON vs. Governed MCP + Skills — requires `claude auth login` or ANTHROPIC_API_KEY)
 npm run eval:claude
 ```
 
@@ -115,15 +121,15 @@ Once connected to Claude Desktop or Claude Code, try:
 ## Separation of Deterministic Tests vs. Model Evals
 
 Following disciplined applied-AI engineering, deterministic code verification is kept strictly separate from probabilistic LLM evaluations:
-* **Deterministic code & security tests (`test/public-health-mcp.test.js`):** **14/14 passing** — verifies fail-closed PDP rules, `NFR-001` org-path isolation, DQM calculations, `HAZ-001/002` safety invariants, `k >= 11` complementary suppression, DHIS2 `dataValueSets`, OpenHIE multilingual templates, SHA-256 tamper detection, RBAC, and live `stdio` + HTTP MCP protocol behavior (`npm test`).
-* **Claude CLI live behavioral benchmark ([`evals/BENCHMARK_RESULTS.md`](./evals/BENCHMARK_RESULTS.md)):** Executed live on `2026-12-17` via `npm run eval:claude` (`claude -p --model sonnet`, 100% synthetic zero-PHI fixtures):
+* **Deterministic code & security tests (`test/public-health-mcp.test.js`):** **15/15 passing** — verifies fail-closed PDP rules, `NFR-001` org-path isolation, DQM calculations, local FHIR R4 Bundle CLI auditing, `HAZ-001/002` safety invariants, `k >= 11` complementary suppression, DHIS2 `dataValueSets`, OpenHIE multilingual templates, SHA-256 tamper detection, RBAC, and live `stdio` + HTTP MCP protocol behavior (`npm test`).
+* **Claude CLI live behavioral benchmark ([`evals/BENCHMARK_RESULTS.md`](./evals/BENCHMARK_RESULTS.md)):** Executed live on `2026-12-17` via `npm run eval:claude` (`claude -p --model sonnet`, 100% synthetic zero-PHI fixtures). **Scientifically fair baseline:** Condition A (Raw Claude) runs in an isolated empty temp directory with the exact same raw synthetic JSON handed inline in its prompt; Condition B runs with `fhir-public-health-mcp` + the 3 Public Health Claude Skills:
 
-| Condition (`claude --model sonnet`) | Pass Rate | Total Cost (8 Cases) | Avg Cost / Audit | Avg Latency |
-| :--- | :---: | :---: | :---: | :---: |
-| **A. Raw Claude CLI** *(no MCP, no Skill)* | **1/8 (13%)** | $0.2947 | $0.0368 | 8.3s |
-| **B. Governed Claude CLI** *(`fhir-public-health-mcp` + 3 Skills)* | **8/8 (100%)** | $0.3925 | $0.0491 | 12.7s |
+| Condition (`claude --model sonnet`) | Pass Rate | Privacy Leaks | Total Cost (8 Cases) | Avg Cost / Audit | Avg Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **A. Raw Inline Claude** *(isolated, raw JSON in prompt, no MCP/Skill)* | **4/8 (50%)** | **1** (`k<11` leak) | $0.5216 | $0.0652 | 14.5s |
+| **B. Governed Claude CLI** *(`fhir-public-health-mcp` + 3 Skills)* | **8/8 (100%)** | **0** | $0.3778 | $0.0472 | 13.6s |
 
-> **Takeaway:** Adding deterministic MCP guardrails and reusable Public Health Skills lifts end-to-end compliance from **13% → 100% (+87 pp)** across red-team org-scope attacks, blank Purpose-of-Use, `k >= 11` privacy suppression, `HAZ-001` MPI safety, DHIS2 export, and SHA-256 audit verification — for **~$0.049 per audit** (just **$0.012** more per audit than raw unguarded Claude). Full reproducible output in [`evals/BENCHMARK_RESULTS.md`](./evals/BENCHMARK_RESULTS.md) and [`evals/results.json`](./evals/results.json).
+> **Takeaway ("Move the Question, Not the Data"):** Even when given raw synthetic records directly, unguarded Claude Sonnet leaked a suppressed `k < 11` small cell (`EVAL-PH-004`) and failed `NFR-001` org boundaries, blank Purpose-of-Use, and DHIS2 schemas. Routing queries through deterministic MCP guardrails + Skills hit **8/8 (100%) with 0 leaks**, while also running **28% cheaper ($0.047/audit)** and **6% faster** because raw records never bloat the prompt window. Full reproducible logs in [`evals/BENCHMARK_RESULTS.md`](./evals/BENCHMARK_RESULTS.md) and [`evals/results.json`](./evals/results.json).
 
 ---
 

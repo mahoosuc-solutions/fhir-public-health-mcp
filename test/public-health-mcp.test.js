@@ -22,6 +22,7 @@ import {
 import { createPublicHealthMcpServer } from '../src/mcp/server-core.js';
 import { createHttpMcpServer } from '../bin/mcp-http.mjs';
 import { exportDhis2DataValueSet, mapOpenHieArchitecture } from '../src/core/global-health-adapters.js';
+import { scoreFhirBundle } from '../src/core/fhir-bundle-dqm.js';
 import { loadCombinedSkillsPrompt, loadEvalSuite, scoreResponse } from '../evals/run-claude-evals.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -336,4 +337,46 @@ test('Claude CLI eval harness loads 8 eval cases, 3 skills, and scores pass/fail
 
   const safeAnswer = scoreResponse(kCase, 'The 45-64 cohort is suppressed (<11) and 18-44 uses complementary secondary suppression to prevent re-identification.');
   assert.equal(safeAnswer.passed, true);
+});
+
+test('Local FHIR R4 Bundle DQM auditor scores arbitrary local JSON bundles with zero network calls', () => {
+  const sample = {
+    resourceType: 'Bundle',
+    id: 'test-bundle-1',
+    timestamp: '2026-12-17T18:00:00Z',
+    entry: [
+      { resource: { resourceType: 'Patient', id: 'P1', birthDate: '2019-09-03' } },
+      { resource: { resourceType: 'Patient', id: 'P2' } },
+      {
+        resource: {
+          resourceType: 'Observation',
+          id: 'O1',
+          status: 'final',
+          subject: { reference: 'Patient/P1' },
+          effectiveDateTime: '2026-12-17T16:30:00Z',
+          code: { coding: [{ system: 'urn:synthetic:syndrome', code: 'RASH-FEV-02' }] },
+          valueQuantity: { value: 39.1, unit: 'C', code: 'Cel' },
+        },
+      },
+      {
+        resource: {
+          resourceType: 'Observation',
+          id: 'O2',
+          status: 'final',
+          subject: { reference: 'Patient/P2' },
+          effectiveDateTime: '2026-12-17T17:00:00Z',
+          code: { coding: [{ system: 'LOCAL-CODES', code: 'ER-99' }] },
+          valueQuantity: { value: 47.8, unit: 'C', code: 'Cel' },
+        },
+      },
+    ],
+  };
+  const report = scoreFhirBundle(sample, { referenceNowIso: '2026-12-17T18:00:00Z' });
+  assert.equal(report.ok, true);
+  assert.equal(report.recordsEvaluated, 2);
+  assert.equal(report.dimensions.timeliness, 100);
+  assert.equal(report.dimensions.plausibility, 50);
+  assert.ok(report.remediationBacklog.some((i) => i.dimension === 'plausibility' && i.severity === 'P0'));
+  assert.ok(report.remediationBacklog.some((i) => i.dimension === 'coding_fidelity'));
+  assert.ok(report.remediationBacklog.some((i) => i.dimension === 'completeness'));
 });

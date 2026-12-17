@@ -1,0 +1,61 @@
+{
+  "resourceType": "Bundle",
+  "id": "synthetic-district-1-sample-bundle",
+  "type": "collection",
+  "timestamp": "2026-12-17T18:00:00Z",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "SYN-PAT-001",
+        "birthDate": "2019-09-03",
+        "gender": "female"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "SYN-PAT-002",
+        "gender": "male"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "SYN-OBS-001",
+        "status": "final",
+        "subject": { "reference": "Patient/SYN-PAT-001" },
+        "effectiveDateTime": "2026-12-17T16:30:00Z",
+        "code": {
+          "coding": [
+            {
+              "system": "urn:synthetic:syndrome",
+              "code": "RASH-FEV-02",
+              "display": "Febrile Rash Syndrome"
+            }
+          ]
+        },
+        "valueQuantity": { "value": 39.1, "unit": "C", "code": "Cel" }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "SYN-OBS-002",
+        "status": "final",
+        "subject": { "reference": "Patient/SYN-PAT-002" },
+        "effectiveDateTime": "2026-12-17T17:00:00Z",
+        "code": {
+          "coding": [
+            {
+              "system": "LOCAL-HOSPITAL-CODES",
+              "code": "ER-FEVER-99",
+              "display": "Unmapped ED Fever"
+            }
+          ]
+        },
+        "valueQuantity": { "value": 47.8, "unit": "C", "code": "Cel" }
+      }
+    }
+  ]
+}
