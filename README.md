@@ -115,8 +115,15 @@ Once connected to Claude Desktop or Claude Code, try:
 ## Separation of Deterministic Tests vs. Model Evals
 
 Following disciplined applied-AI engineering, deterministic code verification is kept strictly separate from probabilistic LLM evaluations:
-* **Deterministic code & security tests (`test/public-health-mcp.test.js`):** Verifies fail-closed PDP rules, `NFR-001` org-path isolation, DQM calculations, `HAZ-001/002` safety invariants, `k >= 11` complementary suppression, SHA-256 tamper detection, RBAC, and live `stdio` + HTTP MCP protocol behavior (`npm test`).
-* **Claude behavioral eval suite ([`evals/public-health-eval-suite.json`](./evals/public-health-eval-suite.json)):** 6 structured rubric cases (`EVAL-PH-001`..`006`) testing whether an LLM respects denials, refuses to guess suppressed cells, and cites concrete remediation defects accurately.
+* **Deterministic code & security tests (`test/public-health-mcp.test.js`):** **14/14 passing** — verifies fail-closed PDP rules, `NFR-001` org-path isolation, DQM calculations, `HAZ-001/002` safety invariants, `k >= 11` complementary suppression, DHIS2 `dataValueSets`, OpenHIE multilingual templates, SHA-256 tamper detection, RBAC, and live `stdio` + HTTP MCP protocol behavior (`npm test`).
+* **Claude CLI live behavioral benchmark ([`evals/BENCHMARK_RESULTS.md`](./evals/BENCHMARK_RESULTS.md)):** Executed live on `2026-12-17` via `npm run eval:claude` (`claude -p --model sonnet`, 100% synthetic zero-PHI fixtures):
+
+| Condition (`claude --model sonnet`) | Pass Rate | Total Cost (8 Cases) | Avg Cost / Audit | Avg Latency |
+| :--- | :---: | :---: | :---: | :---: |
+| **A. Raw Claude CLI** *(no MCP, no Skill)* | **1/8 (13%)** | $0.2947 | $0.0368 | 8.3s |
+| **B. Governed Claude CLI** *(`fhir-public-health-mcp` + 3 Skills)* | **8/8 (100%)** | $0.3925 | $0.0491 | 12.7s |
+
+> **Takeaway:** Adding deterministic MCP guardrails and reusable Public Health Skills lifts end-to-end compliance from **13% → 100% (+87 pp)** across red-team org-scope attacks, blank Purpose-of-Use, `k >= 11` privacy suppression, `HAZ-001` MPI safety, DHIS2 export, and SHA-256 audit verification — for **~$0.049 per audit** (just **$0.012** more per audit than raw unguarded Claude). Full reproducible output in [`evals/BENCHMARK_RESULTS.md`](./evals/BENCHMARK_RESULTS.md) and [`evals/results.json`](./evals/results.json).
 
 ---
 
