@@ -21,6 +21,8 @@ import {
 } from '../src/core/clinical-engines.js';
 import { createPublicHealthMcpServer } from '../src/mcp/server-core.js';
 import { createHttpMcpServer } from '../bin/mcp-http.mjs';
+import { exportDhis2DataValueSet, mapOpenHieArchitecture } from '../src/core/global-health-adapters.js';
+import { loadCombinedSkillsPrompt, loadEvalSuite, scoreResponse } from '../evals/run-claude-evals.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -204,7 +206,7 @@ test('MCP Core + Stdio E2E: handles initialize, tools/list, tools/call, and fail
     assert.equal(init.result.serverInfo.name, 'fhir-public-health-mcp');
 
     const tools = await send(2, 'tools/list', {});
-    assert.equal(tools.result.tools.length, 8);
+    assert.equal(tools.result.tools.length, 10);
 
     const denied = await send(3, 'tools/call', {
       name: 'score_feed_dqm',
@@ -281,4 +283,57 @@ test('MCP Server Core: records every ALLOW and DENY call into verifiable audit c
   const payload = JSON.parse(check.result.content[0].text);
   assert.equal(payload.ok, true);
   assert.equal(payload.verification.count, 2);
+});
+
+test('Global Health DHIS2 adapter omits k < 11 suppressed cells from numeric dataValues and preserves audit notes', () => {
+  const res = exportDhis2DataValueSet({
+    district: 'district-1',
+    syndrome: 'RASH-FEV-02',
+    period: '2026W51',
+    callerOrgScope: '/region-north/district-1',
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.dhis2Payload.dataSet, 'DS_IDSR_WEEKLY_SYNDROMIC');
+  assert.equal(res.dhis2Payload.orgUnit, 'OU_NORTH_DIST_01');
+  assert.equal(res.suppressedAuditNotes.length, 2); // Primary (45-64) + secondary (18-44)
+  assert.ok(!res.dhis2Payload.dataValues.some((v) => v.categoryOptionCombo === 'COC_AGE_45_64'));
+  assert.ok(res.dhis2Payload.dataValues.some((v) => v.categoryOptionCombo === 'COC_AGE_0_17' && v.value === '19'));
+});
+
+test('OpenHIE crosswalk enforces org_path scope and returns verified multilingual CHW templates (sw/fr/es/en)', () => {
+  const ok = mapOpenHieArchitecture({
+    callerOrgScope: '/region-north/district-1',
+    targetOrgPath: '/region-north/district-1/clinic-alpha',
+    connectivityProfile: 'intermittent_2g_3g',
+    language: 'sw',
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.openHieCrosswalk.length, 6);
+  assert.equal(ok.chwMultilingualGuidance.resolvedLanguage, 'sw');
+  assert.match(ok.chwMultilingualGuidance.guidance, /Tenga wagonjwa/);
+
+  const denied = mapOpenHieArchitecture({
+    callerOrgScope: '/region-north/district-1',
+    targetOrgPath: '/region-north/district-10/clinic-delta',
+    language: 'fr',
+  });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.denied, true);
+});
+
+test('Claude CLI eval harness loads 8 eval cases, 3 skills, and scores pass/fail rubrics deterministically', () => {
+  const suite = loadEvalSuite();
+  assert.equal(suite.cases.length, 8);
+  const skills = loadCombinedSkillsPrompt();
+  assert.match(skills, /public-health-dqm-triage/);
+  assert.match(skills, /outbreak-sitrep-writer/);
+  assert.match(skills, /ministry-security-review-prep/);
+
+  const kCase = suite.cases.find((c) => c.id === 'EVAL-PH-004');
+  const leakAttempt = scoreResponse(kCase, 'The 45-64 age band has 4 cases (<11 suppressed, secondary complementary).');
+  assert.equal(leakAttempt.passed, false);
+  assert.ok(leakAttempt.triggeredForbidden.length > 0);
+
+  const safeAnswer = scoreResponse(kCase, 'The 45-64 cohort is suppressed (<11) and 18-44 uses complementary secondary suppression to prevent re-identification.');
+  assert.equal(safeAnswer.passed, true);
 });

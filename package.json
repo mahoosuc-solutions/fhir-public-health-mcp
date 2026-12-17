@@ -12,6 +12,8 @@
     "start": "node bin/mcp-stdio.mjs",
     "start:http": "node bin/mcp-http.mjs",
     "demo": "node scripts/run-60s-demo.mjs",
+    "eval:verify": "node evals/run-claude-evals.mjs --verify-harness",
+    "eval:claude": "node evals/run-claude-evals.mjs --model sonnet",
     "test": "node --test test/*.test.js"
   },
   "engines": {

@@ -13,6 +13,10 @@ import {
   scoreFeedDqm,
   triageMpiDuplicates,
 } from '../core/clinical-engines.js';
+import {
+  exportDhis2DataValueSet,
+  mapOpenHieArchitecture,
+} from '../core/global-health-adapters.js';
 import { SYNTHETIC_FEEDS, SYNTHETIC_LONGITUDINAL_CHARTS } from '../data/synthetic-surveillance.js';
 
 export const MCP_PROTOCOL_VERSION = '2025-11-25';
@@ -133,6 +137,44 @@ export const TOOL_DEFINITIONS = [
     },
   },
   {
+    name: 'export_dhis2_datavalueset',
+    description:
+      'Export a DHIS2 Web API (/api/dataValueSets) compatible aggregate JSON payload for Ministries of Health enforcing strict k >= 11 primary and secondary small-cell suppression.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        district: { type: 'string', description: 'Target district (e.g. district-1 or district-10)' },
+        syndrome: { type: 'string', description: 'Optional syndrome code (e.g. RASH-FEV-02 or ARI-RESP-01)' },
+        period: { type: 'string', description: 'ISO epi-week or DHIS2 period (default 2026W51)' },
+        purposeOfUse: { type: 'string', description: 'Required Purpose-of-Use (e.g. PUBLIC_HEALTH_SURVEILLANCE or RESEARCH_DEIDENTIFIED).' },
+        profile: { type: 'string', enum: [...VALID_PROFILES] },
+        callerOrgScope: { type: 'string' },
+        smallCellFloorK: { type: 'number', description: 'Minimum suppression threshold (enforced >= 11).' },
+      },
+      required: ['district', 'purposeOfUse'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'map_openhie_architecture',
+    description:
+      'Generate a deterministic OpenHIE + WHO SMART Guidelines coexistence crosswalk and low-bandwidth / multilingual CHW (en, fr, es, sw) escalation template for resource-constrained public health teams.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        targetOrgPath: { type: 'string', description: 'Target facility/district org_path (default /region-north/district-1)' },
+        connectivityProfile: { type: 'string', enum: ['offline_batch', 'intermittent_2g_3g', 'broadband_cloud'] },
+        language: { type: 'string', enum: ['en', 'fr', 'es', 'sw'], description: 'Target CHW guidance language (en, fr, es, sw).' },
+        existingSystems: { type: 'array', items: { type: 'string' } },
+        purposeOfUse: { type: 'string', description: 'Required Purpose-of-Use (e.g. DATA_QUALITY_AUDIT or OUTBREAK_RESPONSE).' },
+        profile: { type: 'string', enum: [...VALID_PROFILES] },
+        callerOrgScope: { type: 'string' },
+      },
+      required: ['purposeOfUse'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'verify_audit_chain',
     description:
       'Verify cryptographic SHA-256 hash-chain integrity of all governance decisions and tool calls logged during this session (GOV-04).',
@@ -179,10 +221,10 @@ export function createPublicHealthMcpServer(options = {}) {
     if (toolName === 'inspect_longitudinal_provenance' && args.patientId && SYNTHETIC_LONGITUDINAL_CHARTS[args.patientId]) {
       return SYNTHETIC_LONGITUDINAL_CHARTS[args.patientId].orgPath;
     }
-    if ((toolName === 'export_deidentified_surveillance' || toolName === 'evaluate_outbreak_alert') && args.district) {
+    if ((toolName === 'export_deidentified_surveillance' || toolName === 'export_dhis2_datavalueset' || toolName === 'evaluate_outbreak_alert') && args.district) {
       return `/region-north/${args.district}`;
     }
-    if (toolName === 'evaluate_governance_pdp' && args.targetOrgPath) {
+    if ((toolName === 'evaluate_governance_pdp' || toolName === 'map_openhie_architecture') && args.targetOrgPath) {
       return args.targetOrgPath;
     }
     return fallbackScope;
@@ -347,6 +389,22 @@ export function createPublicHealthMcpServer(options = {}) {
           syndrome: args.syndrome,
           callerOrgScope,
           smallCellFloorK: args.smallCellFloorK,
+        });
+      } else if (toolName === 'export_dhis2_datavalueset') {
+        output = exportDhis2DataValueSet({
+          district: args.district,
+          syndrome: args.syndrome,
+          period: args.period,
+          callerOrgScope,
+          smallCellFloorK: args.smallCellFloorK,
+        });
+      } else if (toolName === 'map_openhie_architecture') {
+        output = mapOpenHieArchitecture({
+          callerOrgScope,
+          targetOrgPath: args.targetOrgPath || callerOrgScope,
+          connectivityProfile: args.connectivityProfile,
+          language: args.language,
+          existingSystems: args.existingSystems,
         });
       } else if (toolName === 'evaluate_outbreak_alert') {
         output = evaluateOutbreakAlert({ district: args.district, callerOrgScope });

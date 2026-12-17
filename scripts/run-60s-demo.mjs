@@ -115,6 +115,22 @@ async function main() {
   console.log('De-identified RASH-FEV-02 Export (k >= 11 with secondary complementary suppression):');
   console.log(JSON.stringify(exp.data.exports[0].cohorts, null, 2));
 
+  header('ACT 3B — Global Health Bridge: DHIS2 dataValueSets + OpenHIE / Swahili CHW');
+  const dhis2 = await callTool('export_dhis2_datavalueset', {
+    district: 'district-1',
+    syndrome: 'RASH-FEV-02',
+    period: '2026W51',
+    purposeOfUse: 'PUBLIC_HEALTH_SURVEILLANCE',
+  });
+  console.log(`DHIS2 DataSet: ${dhis2.data.dhis2Payload.dataSet} | OrgUnit: ${dhis2.data.dhis2Payload.orgUnit} | Exported numeric values: ${dhis2.data.dhis2Payload.dataValues.length} | Suppressed/omitted cells: ${dhis2.data.suppressedAuditNotes.length}`);
+
+  const ohie = await callTool('map_openhie_architecture', {
+    connectivityProfile: 'intermittent_2g_3g',
+    language: 'sw',
+    purposeOfUse: 'OUTBREAK_RESPONSE',
+  });
+  console.log(`OpenHIE Components Mapped: ${ohie.data.openHieCrosswalk.length} | CHW Guidance (${ohie.data.chwMultilingualGuidance.languageName}): ${ohie.data.chwMultilingualGuidance.guidance.slice(0, 90)}...`);
+
   header('ACT 4 — Cryptographic SHA-256 Audit Chain Verification (GOV-04)');
   const audit = await callTool('verify_audit_chain', { recentLimit: 10 });
   console.log(`Chain Valid: ${audit.data.verification.valid} | Logged Events: ${audit.data.verification.count} | Head Hash: ${audit.data.verification.headHash.slice(0, 24)}...`);

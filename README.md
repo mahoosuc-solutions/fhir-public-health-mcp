@@ -19,7 +19,7 @@ When teams connect LLMs directly to messy HL7v2 or FHIR feeds, three things brea
 2. **Governance leakage** when blank Purpose-of-Use, loose tenant prefix matching (`/district-1` matching `/district-10`), or small population cells (`count < 11`) slip past prompt-only instructions.
 3. **Adoption friction in resource-constrained settings** when solutions require heavy cloud stacks or ripping out existing InterSystems IRIS/HealthShare, Mirth, Rhapsody, or district registry engines.
 
-**`fhir-public-health-mcp` keeps clinical truth and privacy policy deterministic in code**, exposing **8 RBAC-scoped MCP tools** over both **`stdio`** (Claude Desktop / Claude Code) and **HTTP JSON-RPC** (`127.0.0.1:3300`) with **zero external npm dependencies** so it runs anywhere Node.js 20+ runs—including air-gapped or low-bandwidth clinics.
+**`fhir-public-health-mcp` keeps clinical truth and privacy policy deterministic in code**, exposing **10 RBAC-scoped MCP tools** (including **DHIS2 `dataValueSets`** and **OpenHIE / multilingual CHW** bridges) over both **`stdio`** (Claude Desktop / Claude Code) and **HTTP JSON-RPC** (`127.0.0.1:3300`) with **zero external npm dependencies** so it runs anywhere Node.js 20+ runs—including air-gapped or low-bandwidth clinics.
 
 ---
 
@@ -28,11 +28,17 @@ When teams connect LLMs directly to messy HL7v2 or FHIR feeds, three things brea
 Prerequisites: **Node.js 20+**.
 
 ```bash
-# 1. Run the automated 4-act Public Health MCP demo over real stdio JSON-RPC
+# 1. Run the automated Public Health & Global Health (DHIS2/OpenHIE) MCP demo over real stdio JSON-RPC
 npm run demo
 
-# 2. Run the deterministic unit, security, k>=11, and MCP transport test suite
+# 2. Run the deterministic unit, security, DHIS2, k>=11, and MCP transport test suite
 npm test
+
+# 3. Verify the Claude CLI behavioral eval harness offline (zero API cost)
+npm run eval:verify
+
+# 4. Run live Claude CLI comparison (Raw Claude vs. Governed MCP + Skills — requires `claude auth login` or ANTHROPIC_API_KEY)
+npm run eval:claude
 ```
 
 ### Connect to Claude Code
@@ -67,7 +73,7 @@ MCP_EDGE_API_KEY=local-dev-key PORT=3300 npm run start:http
 
 ---
 
-## Deterministic MCP Tool Surface (8 Tools)
+## Deterministic MCP Tool Surface (10 Tools)
 
 | Tool | What It Does | Safety / Governance Invariant |
 | :--- | :--- | :--- |
@@ -77,8 +83,22 @@ MCP_EDGE_API_KEY=local-dev-key PORT=3300 npm run start:http
 | `triage_mpi_duplicates` | Surfaces probabilistic multi-facility MPI duplicate clusters for human review | **HAZ-001**: Zero silent auto-merge; critical demographic conflicts block merge |
 | `inspect_longitudinal_provenance` | Returns cross-source patient chart entries with source facility attribution | **HAZ-002**: Zero silent overwrite; flags cross-source conflicts, stale feeds (>365d), and missing domains |
 | `export_deidentified_surveillance` | Exports aggregate syndromic counts by district and age band | **`k >= 11` small-cell floor** + complementary secondary suppression preventing subtraction back-calculation |
+| `export_dhis2_datavalueset` | Exports DHIS2 Web API (`/api/dataValueSets`) aggregate JSON for Ministries of Health (80+ countries) | Omits `<11` & secondary-suppressed cohorts from numeric `dataValues` with explicit audit notes |
+| `map_openhie_architecture` | Crosswalks legacy infrastructure onto OpenHIE (CR/FR/SHR/IOL/DHIS2) & WHO SMART Guidelines | Low-bandwidth sync patterns + deterministic multilingual CHW guidance (`en`, `fr`, `es`, `sw`) |
 | `evaluate_outbreak_alert` | Evaluates syndromic spikes vs. baseline and immunization coverage gaps | Deterministic rule evaluation with explicit threshold transparency |
 | `verify_audit_chain` | Verifies SHA-256 hash-chain integrity of all ALLOW and DENY calls in session | **GOV-04**: Tamper-evident, secret-scrubbed audit trail |
+
+---
+
+## Reusable Sector Assets Included (Skills, Workshop, CISO Pack & Product Memo)
+
+| Artifact | Purpose | Path |
+| :--- | :--- | :--- |
+| **Public Health Claude Skill Pack (3 Skills)** | Reusable `SKILL.md` playbooks for DQM feed triage, `k >= 11` outbreak SitReps, and live CISO security-review prep | [`skills/`](./skills/) |
+| **Claude CLI Eval Harness** | Reproducible `Raw Claude` vs. `Claude + MCP + Skills` benchmark across 8 public-health & red-team cases | [`evals/run-claude-evals.mjs`](./evals/run-claude-evals.mjs) |
+| **90-Minute Enablement Workshop Kit** | Facilitator runbook + timed hands-on labs to build lasting AI fluency in Ministry/NGO teams | [`docs/WORKSHOP_90MIN_ENABLEMENT.md`](./docs/WORKSHOP_90MIN_ENABLEMENT.md) |
+| **Procurement & CISO Trust Pack** | 1-page STRIDE + MCP threat model, data-residency diagram, and 60-second offline audit verification | [`docs/CISO_PROCUREMENT_TRUST_PACK.md`](./docs/CISO_PROCUREMENT_TRUST_PACK.md) |
+| **Global Health Product-Feedback Memo** | Four field-grounded product opportunities for Claude, MCP & Claude Science in low-resource global health | [`docs/GLOBAL_HEALTH_PRODUCT_FEEDBACK_MEMO.md`](./docs/GLOBAL_HEALTH_PRODUCT_FEEDBACK_MEMO.md) |
 
 ---
 
@@ -117,5 +137,6 @@ This server mirrors the 3-stage adoption path for legacy HIE and public-health e
 
 ## Author & Related Reading
 * **Author:** Aaron Bentley — White Hat AI Architect (prior senior healthcare-integration architecture roles at HealthInfoNet, Healthix, and Verato — cited strictly as career background).
+* **Public Health Portfolio Hub:** https://aaronjbentley.com/public-health
 * **Field Note 09:** https://aaronjbentley.com/field-notes/public-health-applied-ai
 * **HDIM Case Study:** https://aaronjbentley.com/hdim-case-study
