@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "fhir-public-health": {
+      "command": "node",
+      "args": ["./bin/mcp-stdio.mjs"],
+      "env": {
+        "MCP_PROFILE": "STATE_PUBLIC_HEALTH",
+        "MCP_ROLE": "public_health_analyst",
+        "MCP_ORG_SCOPE": "/region-north/district-1",
+        "HDIM_DEMO_MODE": "true"
+      }
+    }
+  }
+}

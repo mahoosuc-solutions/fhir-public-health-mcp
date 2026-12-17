@@ -1,0 +1,35 @@
+{
+  "name": "fhir-public-health-mcp",
+  "version": "0.1.0",
+  "description": "Zero-dependency Apache-2.0 Model Context Protocol (MCP) server for global & public health: deterministic FHIR R4 5-dimension DQM, fail-closed dual-sector governance PDP, human-adjudicated MPI overlays, k>=11 de-identified surveillance exports, and SHA-256 audit chains.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "fhir-public-health-mcp": "./bin/mcp-stdio.mjs",
+    "fhir-public-health-mcp-http": "./bin/mcp-http.mjs"
+  },
+  "scripts": {
+    "start": "node bin/mcp-stdio.mjs",
+    "start:http": "node bin/mcp-http.mjs",
+    "demo": "node scripts/run-60s-demo.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "fhir",
+    "public-health",
+    "global-health",
+    "healthcare-interoperability",
+    "data-quality",
+    "governance",
+    "de-identification",
+    "mpi"
+  ],
+  "author": "Aaron Bentley <aaron@mahoosuc.solutions>",
+  "homepage": "https://aaronjbentley.com/field-notes/public-health-applied-ai"
+}

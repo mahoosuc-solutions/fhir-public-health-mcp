@@ -1,0 +1,15 @@
+fhir-public-health-mcp
+Copyright 2026 Aaron Bentley / Grateful House Inc.
+
+This open-source Model Context Protocol (MCP) edge server is released under
+the Apache License, Version 2.0. It is extracted from the MCP Edge patterns
+of HealthData-in-Motion (HDIM) for public-health, humanitarian, research, and
+clinical interoperability teams.
+
+Licensing & Content Boundary:
+- All bundled datasets in this repository are 100% synthetic (zero real PHI).
+- This repository intentionally excludes proprietary NCQA/HEDIS measure
+  specifications, HL7 CQL specification prose, and third-party commercial
+  code-set distributions (CPT, SNOMED CT, LOINC, etc.).
+- Organizations deploying this server in production remain responsible for
+  appropriate regulatory attestation, BAAs, and clinical governance.
